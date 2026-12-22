@@ -1,0 +1,11 @@
+{
+  "pairs": [
+    {
+      "from": "CHAR-001",
+      "to": "CHAR-002",
+      "obedience": 20,
+      "intimacy": 30,
+      "suspicion": 0
+    }
+  ]
+}

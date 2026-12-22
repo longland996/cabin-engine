@@ -1,0 +1,25 @@
+{
+  "id": "CHAR-003",
+  "profile": {
+    "name": "Demo Friend",
+    "core": "A fictional adult friend who checks in by message."
+  },
+  "psych_state": "calm",
+  "relations": {
+    "friend": "CHAR-001"
+  },
+  "params": {
+    "baselines": {
+      "libido": 30,
+      "shame": 20,
+      "sleepiness": 40,
+      "alertness": 50
+    },
+    "sensitivity": {
+      "channel_a": 1.0,
+      "channel_b": 1.2
+    },
+    "cycle": "none"
+  },
+  "records": []
+}

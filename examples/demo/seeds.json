@@ -1,0 +1,79 @@
+{
+  "pools": [
+    {
+      "pool_id": "POOL-001",
+      "entries": [
+        {
+          "id": "POOL-001-E1",
+          "escalated": true,
+          "abc": {
+            "a": [
+              "A1",
+              "A2"
+            ],
+            "b_range": [
+              1,
+              3
+            ],
+            "rows": [
+              {
+                "actor": "CHAR-002",
+                "b_range": [
+                  1,
+                  3
+                ],
+                "a": [
+                  "A1",
+                  "A2"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pool_id": "POOL-002",
+      "entries": [
+        {
+          "id": "POOL-002-E1",
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "pool_id": "POOL-003",
+      "entries": [
+        {
+          "id": "POOL-003-E1",
+          "escalated": true,
+          "abc": {
+            "a": [
+              "A2",
+              "A3"
+            ],
+            "b_range": [
+              1,
+              2
+            ],
+            "rows": [
+              {
+                "actor": "CHAR-002",
+                "b_range": [
+                  1,
+                  2
+                ],
+                "a": [
+                  "A2",
+                  "A3"
+                ],
+                "encounter": true,
+                "rate_override": 0.15
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

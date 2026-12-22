@@ -1,0 +1,208 @@
+{
+  "protagonist_id": "CHAR-001",
+  "layer_characters": [
+    "CHAR-001"
+  ],
+  "seeded_insiders": [],
+  "never_insider": [
+    "CHAR-003"
+  ],
+  "stage_gated_actors": {
+    "CHAR-002": {
+      "stage_a": 50,
+      "stage_b": 65
+    }
+  },
+  "family": [
+    "CHAR-003"
+  ],
+  "relation_keys": [
+    "friend"
+  ],
+  "pool_main_a": {
+    "POOL-001": "A2",
+    "POOL-002": "A1",
+    "POOL-003": "A3"
+  },
+  "pool_scene_classes": {
+    "POOL-001": "work",
+    "POOL-002": "home",
+    "POOL-003": "commute"
+  },
+  "pool_candidates": {},
+  "passby_actor": null,
+  "passby_pool": null,
+  "passby_entry": null,
+  "hard_node_time": null,
+  "stimulus_rates": {
+    "gentle_contact": 1.0,
+    "warm_contact": 2.0
+  },
+  "deep_kinds": [],
+  "sensitivity": {
+    "channel_a": 1.0,
+    "channel_b": 1.2
+  },
+  "channel_groups": [],
+  "internal_channels": [],
+  "physical_channels": [
+    "channel_a"
+  ],
+  "subject_forms": [
+    "form_a"
+  ],
+  "peak_booking": {},
+  "shame_act_values": {
+    "contact_clothed": 2,
+    "contact_direct": 4,
+    "exposure": 7,
+    "contact_close": 10
+  },
+  "shame_scene_factors": {
+    "private": 1.0,
+    "public_unnoticed": 1.5,
+    "public_noticed": 2.0
+  },
+  "exposure_sites": {
+    "site_a": {
+      "rank": 1,
+      "delta": 5,
+      "act": "exposure"
+    }
+  },
+  "exposure_acts": {
+    "exposure_label_a": "exposure"
+  },
+  "phenomena": {
+    "guarding": [
+      "guarded"
+    ],
+    "clinging": [
+      "clinging"
+    ]
+  },
+  "skeleton_words": {
+    "deep": [],
+    "direct": [],
+    "idle": [
+      "waited",
+      "watched"
+    ]
+  },
+  "development_track": {
+    "channel": "channel_b",
+    "initial": 0,
+    "developed_at": 3,
+    "max": 10,
+    "minutes_per_unit": 30,
+    "strain_labels": [
+      [
+        0,
+        "undeveloped"
+      ],
+      [
+        3,
+        "developed"
+      ]
+    ]
+  },
+  "scene_classes": [
+    "work",
+    "home",
+    "commute",
+    "other"
+  ],
+  "activity_scenes": [
+    [
+      "work",
+      "work"
+    ],
+    [
+      "home",
+      "home"
+    ],
+    [
+      "commute",
+      "commute"
+    ]
+  ],
+  "strong_activity_scenes": [],
+  "strong_activity_override_pools": [],
+  "encounter_pools": [
+    "POOL-003"
+  ],
+  "notice_exempt_pools": [],
+  "structural_pools": [
+    "POOL-001"
+  ],
+  "shame_act_bands": {
+    "contact_clothed": 20,
+    "contact_direct": 40,
+    "exposure": 60,
+    "contact_close": 80
+  },
+  "stimulus_bands": {
+    "gentle_contact": 20,
+    "warm_contact": 40
+  },
+  "state_inventory": [
+    "conversation",
+    "negotiation",
+    "rest",
+    "intimate"
+  ],
+  "non_intimate_states": [
+    "conversation",
+    "negotiation",
+    "rest"
+  ],
+  "scene_coordinate_pools": [],
+  "capped_pools": {},
+  "invite_landing_b": {
+    "A2": 3,
+    "A3": 3
+  },
+  "promotion_rules": [
+    {
+      "a": "A2",
+      "b": 3,
+      "min_c": 1,
+      "contact": [
+        "touch"
+      ]
+    }
+  ],
+  "identity_line_keywords": [
+    "friend"
+  ],
+  "schedule_phrases": {
+    "has": [
+      "has a meeting today"
+    ],
+    "lacks": [
+      "no meeting today"
+    ]
+  },
+  "clothing_layers": [
+    "coat",
+    "top",
+    "bottom",
+    "inner_top",
+    "inner_bottom",
+    "shoes"
+  ],
+  "inner_layers": [
+    "inner_top",
+    "inner_bottom"
+  ],
+  "scene_change_keywords": [
+    "change clothes",
+    "arrive home",
+    "wash up",
+    "bedtime",
+    "wake up"
+  ],
+  "weather_location": null,
+  "daily_varying_characters": [],
+  "fixed_outfit_characters": []
+}

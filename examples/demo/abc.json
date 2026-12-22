@@ -1,0 +1,392 @@
+{
+  "version": "demo-1",
+  "A": {
+    "A1": {
+      "B": {
+        "0": {
+          "name": "none",
+          "class": "none",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "none",
+              "criteria": "none",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "1": {
+          "name": "conversation",
+          "class": "conversation",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "greeting",
+              "criteria": "greeting",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "conversation",
+              "criteria": "conversation",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "2": {
+          "name": "hand-holding",
+          "class": "hand_holding",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "offer hand",
+              "criteria": "offer hand",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "hold hands",
+              "criteria": "hold hands",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "3": {
+          "name": "hug or kiss",
+          "class": "hug_kiss",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "hug",
+              "criteria": "hug",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a",
+                  "channel_b"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "kiss",
+              "criteria": "kiss",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a",
+                  "channel_b"
+                ],
+                "min_actors": 1,
+                "culminating": true,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        }
+      }
+    },
+    "A2": {
+      "B": {
+        "0": {
+          "name": "none",
+          "class": "none",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "none",
+              "criteria": "none",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "1": {
+          "name": "conversation",
+          "class": "conversation",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "greeting",
+              "criteria": "greeting",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "conversation",
+              "criteria": "conversation",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "2": {
+          "name": "hand-holding",
+          "class": "hand_holding",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "offer hand",
+              "criteria": "offer hand",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "hold hands",
+              "criteria": "hold hands",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "3": {
+          "name": "hug or kiss",
+          "class": "hug_kiss",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "hug",
+              "criteria": "hug",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a",
+                  "channel_b"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "kiss",
+              "criteria": "kiss",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a",
+                  "channel_b"
+                ],
+                "min_actors": 1,
+                "culminating": true,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        }
+      }
+    },
+    "A3": {
+      "B": {
+        "0": {
+          "name": "none",
+          "class": "none",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "none",
+              "criteria": "none",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "1": {
+          "name": "conversation",
+          "class": "conversation",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "greeting",
+              "criteria": "greeting",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "conversation",
+              "criteria": "conversation",
+              "tags": {
+                "contact": "none",
+                "channels": [],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "2": {
+          "name": "hand-holding",
+          "class": "hand_holding",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "offer hand",
+              "criteria": "offer hand",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "hold hands",
+              "criteria": "hold hands",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        },
+        "3": {
+          "name": "hug or kiss",
+          "class": "hug_kiss",
+          "rungs": [
+            {
+              "c": 0,
+              "name": "hug",
+              "criteria": "hug",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a",
+                  "channel_b"
+                ],
+                "min_actors": 1,
+                "culminating": false,
+                "exposure": null
+              },
+              "top": false
+            },
+            {
+              "c": 1,
+              "name": "kiss",
+              "criteria": "kiss",
+              "tags": {
+                "contact": "touch",
+                "channels": [
+                  "channel_a",
+                  "channel_b"
+                ],
+                "min_actors": 1,
+                "culminating": true,
+                "exposure": null
+              },
+              "top": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

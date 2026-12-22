@@ -1,0 +1,42 @@
+{
+  "owned_by": "engine",
+  "current": {
+    "CHAR-001": {
+      "CHAR-002": {
+        "obedience": 20,
+        "intimacy": 30,
+        "suspicion": 0
+      }
+    }
+  },
+  "ledger": [
+    {
+      "timestamp": "init",
+      "from": "CHAR-001",
+      "to": "CHAR-002",
+      "parameter": "obedience",
+      "delta": 20,
+      "formula": "init: current = baseline",
+      "fact_ref": "pairs.CHAR-001.CHAR-002.obedience"
+    },
+    {
+      "timestamp": "init",
+      "from": "CHAR-001",
+      "to": "CHAR-002",
+      "parameter": "intimacy",
+      "delta": 30,
+      "formula": "init: current = baseline",
+      "fact_ref": "pairs.CHAR-001.CHAR-002.intimacy"
+    },
+    {
+      "timestamp": "init",
+      "from": "CHAR-001",
+      "to": "CHAR-002",
+      "parameter": "suspicion",
+      "delta": 0,
+      "formula": "init: current = baseline",
+      "fact_ref": "pairs.CHAR-001.CHAR-002.suspicion"
+    }
+  ],
+  "constants": {}
+}

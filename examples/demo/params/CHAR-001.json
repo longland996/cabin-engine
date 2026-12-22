@@ -1,0 +1,64 @@
+{
+  "owned_by": "engine",
+  "character_id": "CHAR-001",
+  "current": {
+    "libido": 40,
+    "shame": 30,
+    "fatigue": 0,
+    "sleepiness": 40,
+    "alertness": 50,
+    "tension": 0,
+    "pleasure": 0
+  },
+  "ledger": [
+    {
+      "timestamp": "init",
+      "parameter": "libido",
+      "delta": 40,
+      "formula": "init: current = baseline",
+      "fact_ref": "baselines.libido"
+    },
+    {
+      "timestamp": "init",
+      "parameter": "shame",
+      "delta": 30,
+      "formula": "init: current = baseline",
+      "fact_ref": "baselines.shame"
+    },
+    {
+      "timestamp": "init",
+      "parameter": "fatigue",
+      "delta": 0,
+      "formula": "init: current = baseline",
+      "fact_ref": "baselines.fatigue"
+    },
+    {
+      "timestamp": "init",
+      "parameter": "sleepiness",
+      "delta": 40,
+      "formula": "init: current = baseline",
+      "fact_ref": "baselines.sleepiness"
+    },
+    {
+      "timestamp": "init",
+      "parameter": "alertness",
+      "delta": 50,
+      "formula": "init: current = baseline",
+      "fact_ref": "baselines.alertness"
+    },
+    {
+      "timestamp": "init",
+      "parameter": "tension",
+      "delta": 0,
+      "formula": "init: current = baseline",
+      "fact_ref": "baselines.tension"
+    },
+    {
+      "timestamp": "init",
+      "parameter": "pleasure",
+      "delta": 0,
+      "formula": "init: current = baseline",
+      "fact_ref": "baselines.pleasure"
+    }
+  ]
+}

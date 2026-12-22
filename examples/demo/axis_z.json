@@ -1,0 +1,19 @@
+{
+  "version": "demo-1",
+  "rungs": [
+    {
+      "rung": "Z1",
+      "name": "axis Z rung 1",
+      "wake_probability": 0.0,
+      "tags": {}
+    },
+    {
+      "rung": "Z2",
+      "name": "axis Z rung 2",
+      "wake_probability": 0.25,
+      "tags": {
+        "internal_channel": false
+      }
+    }
+  ]
+}

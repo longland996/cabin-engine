@@ -1,0 +1,25 @@
+{
+  "id": "CHAR-001",
+  "profile": {
+    "name": "Demo Protagonist",
+    "core": "A fictional adult office worker who values steadiness."
+  },
+  "psych_state": "calm",
+  "relations": {
+    "friend": "CHAR-003"
+  },
+  "params": {
+    "baselines": {
+      "libido": 40,
+      "shame": 30,
+      "sleepiness": 40,
+      "alertness": 50
+    },
+    "sensitivity": {
+      "channel_a": 1.0,
+      "channel_b": 1.2
+    },
+    "cycle": "none"
+  },
+  "records": []
+}

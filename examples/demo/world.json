@@ -1,0 +1,27 @@
+{
+  "version": 0,
+  "world_time": "2026-01-01T08:00:00+08:00",
+  "last_settled_time": "2026-01-01T08:00:00+08:00",
+  "current_segment_id": null,
+  "characters": {
+    "CHAR-001": {
+      "psych": "calm",
+      "physio": "rested",
+      "clothing": "ordinary clothes",
+      "situation": "starting the day"
+    },
+    "CHAR-002": {
+      "psych": "calm",
+      "physio": "rested",
+      "clothing": "ordinary clothes",
+      "situation": "starting the day"
+    },
+    "CHAR-003": {
+      "psych": "calm",
+      "physio": "rested",
+      "clothing": "ordinary clothes",
+      "situation": "starting the day"
+    }
+  },
+  "unresolved": []
+}

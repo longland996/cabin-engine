@@ -1,0 +1,35 @@
+{
+  "version": "demo-1",
+  "a2_max_rung": "S2",
+  "stage_gates": {},
+  "rungs": [
+    {
+      "rung": "S1",
+      "name": "axis S rung 1",
+      "tags": {
+        "tool": null,
+        "site": null,
+        "channel": "channel_a",
+        "compat": {
+          "exclusive": false,
+          "allows_deep_contact": true
+        },
+        "shame_act": "contact_clothed"
+      }
+    },
+    {
+      "rung": "S2",
+      "name": "axis S rung 2",
+      "tags": {
+        "tool": "stage_a",
+        "site": null,
+        "channel": "channel_b",
+        "compat": {
+          "exclusive": true,
+          "allows_deep_contact": false
+        },
+        "shame_act": "contact_direct"
+      }
+    }
+  ]
+}

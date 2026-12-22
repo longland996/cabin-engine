@@ -1,0 +1,25 @@
+{
+  "id": "CHAR-002",
+  "profile": {
+    "name": "Demo Colleague",
+    "core": "A fictional adult colleague who is direct and patient."
+  },
+  "psych_state": "calm",
+  "relations": {
+    "friend": "CHAR-001"
+  },
+  "params": {
+    "baselines": {
+      "libido": 35,
+      "shame": 25,
+      "sleepiness": 40,
+      "alertness": 50
+    },
+    "sensitivity": {
+      "channel_a": 1.0,
+      "channel_b": 1.2
+    },
+    "cycle": "none"
+  },
+  "records": []
+}
