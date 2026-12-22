@@ -2,6 +2,9 @@
 
 **An autonomous character life-simulation engine where the LLM is not the referee.**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/longland996/cabin-engine)](https://github.com/longland996/cabin-engine/releases)
+
 Cabin runs a fictional character's life on its own clock. Days are divided into
 segments — commute, work, meals, leisure, sleep — and the character lives
 through them whether or not anyone is watching. User messages are
@@ -18,10 +21,6 @@ auditable after the fact.
 > repository contains no explicit content. All concrete characters, scenes,
 > and narrative material live in user-supplied *content packs* (see below).
 > The included demo pack is entirely synthetic and non-explicit.
-
-Suggested GitHub topics: `llm`, `ai-agents`, `roleplay`,
-`interactive-fiction`, `simulation`, `text-game`, `nsfw`,
-`autonomous-agents`.
 
 ---
 
@@ -105,7 +104,7 @@ diffable, greppable, and reviewable in version control.
 ## Quickstart
 
 ```bash
-git clone <this-repo> cabin
+git clone https://github.com/longland996/cabin-engine.git cabin
 cd cabin
 
 # Inspect the synthetic demo world (no LLM required)
