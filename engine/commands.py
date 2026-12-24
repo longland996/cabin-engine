@@ -1691,19 +1691,42 @@ def _abc_landed_by_actor(paths, seg_id):
     return out
 
 
-def _abc_table_excerpt(table):
-    """Compact cell index pushed into direction inputs / packages."""
+def _abc_cell_excerpt(table, a, b, c_cap=None):
+    cell = abc_mod.cell_of(table, a, b)
+    rungs = [r["name"] for r in cell["rungs"]]
+    if isinstance(c_cap, int):
+        rungs = rungs[: max(0, c_cap) + 1]
+    return {
+        "name": cell["name"],
+        "class": cell["class"],
+        "top_c": len(cell["rungs"]) - 1,
+        "rungs": rungs,
+    }
+
+
+def _abc_table_excerpt(table, spec=None):
+    """Cell index for input packs, sliced per recipient.
+
+    spec None = whole table (fallback when the reachable slice
+    cannot be determined, e.g. user_task direction). Otherwise
+    spec maps A key -> {"b_lo", "b_hi", "c_cap"}: only those A
+    columns, B cells b_lo..b_hi, each cell's rungs truncated at
+    c_cap (None = the cell's own top).
+    """
     excerpt = {}
     for a in abc_mod.A_KEYS:
+        if spec is None:
+            b_lo, b_hi, c_cap = 0, abc_mod.max_b(table, a), None
+        else:
+            row = spec.get(a)
+            if not isinstance(row, dict):
+                continue
+            b_lo = max(0, int(row.get("b_lo") or 0))
+            b_hi = min(abc_mod.max_b(table, a), int(row.get("b_hi") or 0))
+            c_cap = row.get("c_cap")
         cells = {}
-        for b in range(0, abc_mod.max_b(table, a) + 1):
-            cell = abc_mod.cell_of(table, a, b)
-            cells[str(b)] = {
-                "name": cell["name"],
-                "class": cell["class"],
-                "top_c": len(cell["rungs"]) - 1,
-                "rungs": [r["name"] for r in cell["rungs"]],
-            }
+        for b in range(b_lo, b_hi + 1):
+            cells[str(b)] = _abc_cell_excerpt(table, a, b, c_cap)
         excerpt[a] = cells
     return excerpt
 
@@ -1860,44 +1883,165 @@ def _axes_ctx(paths, segment=None, for_verify=False, include_prior_woke=True):
     }
 
 
-def _axes_direction_section(paths, current):
-    """Axis S/Z tables + achieved tracks for input packs/packages."""
+def _axes_section(paths, current, actor=None):
+    """Axis S/Z section sliced per recipient.
+
+    actor=None builds the direction-input section: rung lists are
+    sliced to what the fired entry / segment type can reach
+    (s_ceiling and z_ceiling both cap at achieved + 1 by gate), a
+    user_task segment keeps the whole tables (slice undetermined),
+    coordinates stay whole (director layer).
+
+    actor=<id> builds that actor's derivation section: only his
+    own s_ceiling / z_ceiling rung slice and his own coordinates;
+    with neither ceiling the section is not issued at all.
+    """
     ctx = _axes_ctx(paths, current)
     if ctx["axis_s_table"] is None and ctx["axis_z_table"] is None:
         return None
     store = ctx["store"]
     participants = [str(pid) for pid in current.get("participants") or []]
+    s_max = ss_mod.axis_s_max(ctx["axis_s_table"]) or 999
+    z_max = ss_mod.axis_z_max(ctx["axis_z_table"]) or 999
+
+    def s_rows(cap):
+        rows = []
+        for row in (ctx["axis_s_table"] or {}).get("rungs") or []:
+            if cap is not None and ss_mod.parse_rung(
+                row["rung"], "S", s_max, "axis_s.rung"
+            ) > cap:
+                continue
+            rows.append(
+                {"rung": row["rung"], "name": row["name"], "tags": row["tags"]}
+            )
+        return rows
+
+    def z_rows(cap):
+        rows = []
+        for row in (ctx["axis_z_table"] or {}).get("rungs") or []:
+            if cap is not None and ss_mod.parse_rung(
+                row["rung"], "Z", z_max, "axis_z.rung"
+            ) > cap:
+                continue
+            rows.append(
+                {
+                    "rung": row["rung"],
+                    "name": row["name"],
+                    "wake_probability": row["wake_probability"],
+                }
+            )
+        return rows
+
+    if actor is not None:
+        actor = str(actor)
+        s_cap = ctx["s_ceilings"].get(actor, ctx["s_ceilings"].get("*"))
+        z_cap = ctx["z_ceilings"].get(actor, ctx["z_ceilings"].get("*"))
+        if s_cap is None and z_cap is None:
+            return None
+        section = {
+            "axis_s_table_sha256": ctx["axis_s_sha256"],
+            "axis_z_table_sha256": ctx["axis_z_sha256"],
+        }
+        if s_cap is not None:
+            section["axis_s_rungs"] = s_rows(s_cap)
+        if z_cap is not None:
+            section["axis_z_rungs"] = z_rows(z_cap)
+        section["axis_s_coordinates"] = {
+            actor: (store.get("axis_s_coordinates") or {}).get(actor, "S0")
+        }
+        section["axis_z_coordinates"] = {
+            actor: (store.get("axis_z_coordinates") or {}).get(actor, "Z0")
+        }
+        section["scene_coordinates"] = {
+            scene: {actor: per_actor[actor]}
+            for scene, per_actor in (store.get("scene_coordinates") or {}).items()
+            if isinstance(per_actor, dict) and actor in per_actor
+        }
+        if actor in (ctx["pool_actors"] or []):
+            section["pool_actor"] = actor
+            section["pool_next"] = (ctx["pool_next_by_actor"] or {}).get(
+                actor
+            )
+            section["pool_actors"] = [actor]
+            section["pool_next_by_actor"] = {
+                actor: (ctx["pool_next_by_actor"] or {}).get(actor)
+            }
+        return section
+
+    # Direction-input section.
+    fired = [
+        (record, entry)
+        for record, entry in _fired_entry_rows(current, paths)
+        if entry is not None
+    ]
     section = {
         "axis_s_table_sha256": ctx["axis_s_sha256"],
         "axis_z_table_sha256": ctx["axis_z_sha256"],
-        "axis_s_rungs": [
-            {"rung": row["rung"], "name": row["name"], "tags": row["tags"]}
-            for row in (ctx["axis_s_table"] or {}).get("rungs") or []
-        ],
-        "axis_z_rungs": [
-            {
-                "rung": row["rung"],
-                "name": row["name"],
-                "wake_probability": row["wake_probability"],
-            }
-            for row in (ctx["axis_z_table"] or {}).get("rungs") or []
-        ],
-        "axis_s_coordinates": {
-            pid: (store.get("axis_s_coordinates") or {}).get(pid, "S0")
-            for pid in participants
-        },
-        "axis_z_coordinates": {
-            pid: (store.get("axis_z_coordinates") or {}).get(pid, "Z0")
-            for pid in participants
-        },
-        "scene_coordinates": store.get("scene_coordinates") or {},
     }
+    if ignition_mod.task_record(current) is not None and not fired:
+        section["axis_s_rungs"] = s_rows(None)
+        section["axis_z_rungs"] = z_rows(None)
+    elif fired:
+        applicable_a = set()
+        sleep_entry = False
+        z_floor = 0
+        for _record, entry in fired:
+            applicable_a.update((entry.get("abc") or {}).get("a") or [])
+            if ignition_mod.entry_is_sleep(entry):
+                sleep_entry = True
+                raw_min = (entry.get("sleep") or {}).get("z_min")
+                if raw_min is not None:
+                    z_floor = max(
+                        z_floor,
+                        ss_mod.parse_rung(
+                            raw_min, "Z", z_max, "sleep.z_min"
+                        ),
+                    )
+        if applicable_a & {"A1", "A2"} and not sleep_entry:
+            s_cap = max(
+                [
+                    ss_mod.achieved_index(
+                        store.get("axis_s_coordinates"), pid, "S", s_max
+                    )
+                    + 1
+                    for pid in participants
+                ]
+                or [1]
+            )
+            section["axis_s_rungs"] = s_rows(min(s_cap, s_max))
+        if sleep_entry:
+            z_cap = max(
+                [
+                    ss_mod.achieved_index(
+                        store.get("axis_z_coordinates"), pid, "Z", z_max
+                    )
+                    + 1
+                    for pid in participants
+                ]
+                or [1]
+            )
+            section["axis_z_rungs"] = z_rows(
+                min(max(z_cap, z_floor), z_max)
+            )
+    section["axis_s_coordinates"] = {
+        pid: (store.get("axis_s_coordinates") or {}).get(pid, "S0")
+        for pid in participants
+    }
+    section["axis_z_coordinates"] = {
+        pid: (store.get("axis_z_coordinates") or {}).get(pid, "Z0")
+        for pid in participants
+    }
+    section["scene_coordinates"] = store.get("scene_coordinates") or {}
     if ctx["pool_actor"]:
         section["pool_actor"] = ctx["pool_actor"]
         section["pool_next"] = ctx["pool_next"]
         section["pool_actors"] = ctx["pool_actors"]
         section["pool_next_by_actor"] = ctx["pool_next_by_actor"]
     return section
+
+
+def _axes_direction_section(paths, current):
+    return _axes_section(paths, current)
 
 
 def _direction_actor_columns(direction, actor):
@@ -3458,15 +3602,125 @@ def run_seed_select(datadir, selected_pairs, executor_pairs=None):
 
 
 def _abc_direction_section(paths, current):
+    """Direction-input abc section, sliced to the fired entry.
+
+    Possible A columns and the B cap come from the fired entries'
+    abc rows; a user_task segment with no fired entry keeps the
+    whole table (slice undetermined); an unfired segment is daily
+    direction, B0 cells only.
+    """
     ctx = _abc_ctx(paths, current)
     if ctx is None:
         return None
+    fired = [
+        entry
+        for _record, entry in _fired_entry_rows(current, paths)
+        if entry is not None
+    ]
+    if fired:
+        spec = {}
+        for entry in fired:
+            abc = entry.get("abc") or {}
+            rows = abc.get("rows") or []
+            a_keys = set(abc.get("a") or [])
+            b_hi = 0
+            rng = ignition_mod.entry_b_range(entry)
+            if rng:
+                b_hi = max(b_hi, rng[1])
+            for row in rows:
+                if isinstance(row, dict):
+                    a_keys.update(row.get("a") or [])
+                    row_rng = ignition_mod.row_b_range(row)
+                    if row_rng:
+                        b_hi = max(b_hi, row_rng[1])
+            for a in a_keys:
+                prev = spec.get(a) or {"b_lo": 0, "b_hi": 0, "c_cap": None}
+                prev["b_hi"] = max(prev["b_hi"], b_hi)
+                spec[a] = prev
+        table = _abc_table_excerpt(ctx["table"], spec)
+    elif ignition_mod.task_record(current) is not None:
+        table = _abc_table_excerpt(ctx["table"])
+    else:
+        table = _abc_table_excerpt(
+            ctx["table"],
+            {a: {"b_lo": 0, "b_hi": 0, "c_cap": None} for a in abc_mod.A_KEYS},
+        )
     return {
         "table_sha256": ctx["table_sha256"],
         "insiders_at_open": ctx["insiders"],
         "light_range": ctx["light_range"],
-        "table": _abc_table_excerpt(ctx["table"]),
+        "table": table,
     }
+
+
+def _abc_actor_section(paths, current, actor):
+    """One actor's abc slice: his direction columns only.
+
+    A columns from direction.abc_columns union his own
+    direction.actors row; B cells from his achieved b in that
+    column to the column b_ceiling; rungs truncated at the
+    column c_target (cell top when no c_target).
+    """
+    ctx = _abc_ctx(paths, current)
+    if ctx is None:
+        return None
+    actor = str(actor)
+    direction = current.get("direction") or {}
+    columns = {}
+    for source in (
+        direction.get("abc_columns") or {},
+        _direction_actor_columns(direction, actor),
+    ):
+        if isinstance(source, dict):
+            for a, col in source.items():
+                if isinstance(col, dict) and isinstance(
+                    col.get("b_ceiling"), int
+                ):
+                    columns[str(a)] = col
+    achieved = (ctx["coordinates"] or {}).get(actor) or {}
+    spec = {}
+    for a, col in columns.items():
+        b_hi = col["b_ceiling"]
+        coord = achieved.get(a) or {}
+        b_lo = coord.get("b") if isinstance(coord.get("b"), int) else 0
+        spec[a] = {
+            "b_lo": min(b_lo, b_hi),
+            "b_hi": b_hi,
+            "c_cap": col.get("c_target")
+            if isinstance(col.get("c_target"), int)
+            else None,
+        }
+    return {
+        "table_sha256": ctx["table_sha256"],
+        "insiders_at_open": ctx["insiders"],
+        "light_range": ctx["light_range"],
+        "table": _abc_table_excerpt(ctx["table"], spec),
+    }
+
+
+def _progression_actor_slice(section, actor):
+    """Progression block reduced to the recipient's own row."""
+    if not isinstance(section, dict):
+        return section
+    actor = str(actor)
+    sliced = {}
+    for key, value in section.items():
+        if key in (
+            "pairs",
+            "abc_coordinates",
+            "axis_s_coordinates",
+            "axis_z_coordinates",
+        ) and isinstance(value, dict):
+            sliced[key] = {actor: value[actor]} if actor in value else {}
+        elif key == "scene_coordinates" and isinstance(value, dict):
+            sliced[key] = {
+                scene: {actor: per_actor[actor]}
+                for scene, per_actor in value.items()
+                if isinstance(per_actor, dict) and actor in per_actor
+            }
+        else:
+            sliced[key] = value
+    return sliced
 
 
 def run_assemble_direction_inputs(datadir):
@@ -3491,28 +3745,34 @@ def run_assemble_direction_inputs(datadir):
     fingerprint = _direction_inputs_fingerprint(
         current, world, params_section, compartment["checksum"], bsum
     )
+    # Cache order: slow-changing blocks first, per-segment
+    # variables next, extracted tables last.
+    precedent_rows, precedent_summary = _slice_precedent_index(
+        _precedent_index(paths), current
+    )
     body = {
-        "ignition": ignition_mod.ignition_records(current),
-        "fired_seeds": _fired_seed_records(current, seeds),
-        "present_persons": _present_persons(current, paths, world),
-        "protagonist_state": _protagonist_state(current, paths, world),
-        "precedent_index": _precedent_index(paths),
-        "params": params_section,
+        "precedent_index": precedent_rows,
+        "precedent_summary": precedent_summary,
         "compartment": compartment,
-        "behavior_constraints": brows,
-        "progression": _progression_section_for(paths, current),
-        "abc": _abc_direction_section(paths, current),
-        "axes": _axes_direction_section(paths, current),
+        "params": params_section,
+        "protagonist_state": _protagonist_state(current, paths, world),
         # v1.97 clothing: director layer reads every participant's
         # full layers (incl. inner) + registered weather, so route
         # grading cites collar/hem/waistband structure facts.
         "clothing": _clothing_section(paths, current, viewer=None),
+        "ignition": ignition_mod.ignition_records(current),
+        "fired_seeds": _fired_seed_records(current, seeds),
+        "present_persons": _present_persons(current, paths, world),
         # v1.98: director layer sees who is absent so direction and
         # grains never write an undiced candidate onto the scene.
         "absent_candidates": presence_mod.absent_candidates(current),
         "absence_notice": (current.get("basis") or {}).get(
             "absence_notice"
         ),
+        "behavior_constraints": brows,
+        "progression": _progression_section_for(paths, current),
+        "abc": _abc_direction_section(paths, current),
+        "axes": _axes_direction_section(paths, current),
         "fingerprint": fingerprint,
     }
     checksum = _direction_inputs_checksum(body)
@@ -3698,43 +3958,46 @@ def run_assemble(datadir, character_id, grain_no, supersede=False):
         [str(p) for p in current.get("participants") or []],
         cockpit=root_cockpit,
     )
-    package = {
-        "preamble_ref": "rules/preamble.txt",
-        "preamble_sha256": preamble_sha,
-        "profile": copy.deepcopy(profile),
-        "psych_state": character.get("psych_state"),
-        "relations": copy.deepcopy(character.get("relations")),
-        "seats": seats,
-        # v1.84: the refs this actor's first-grain intent must answer
-        # item by item (pushed_response gate at freeze). Determined
-        # here, from the seats actually pushed, and left in the
-        # package as the trace the freeze gate checks against.
-        "pushed_mandatory_refs": mandatory_response_refs(seats),
-        "compartment": {
-            # Blind freeze (v1.95): same-grain (or later) ledger
-            # entries never enter a derivation package, even if a
-            # stock relay left them there.
-            "ledger": [
-                copy.deepcopy(item)
-                for item in (compartment.get("ledger") or [])
-                if not (isinstance(item, dict)
-                        and isinstance(item.get("grain"), int)
-                        and item["grain"] >= grain_no)
-            ],
-            "drives": copy.deepcopy(compartment.get("drives") or []),
-            "frozen_beats": copy.deepcopy(compartment.get("frozen_beats") or []),
-        },
-        "character_id": str(character_id),
-        "grain": grain_no,
-        "tendency_options": copy.deepcopy(current.get("tendency_options") or []),
-        "progression": _progression_section_for(paths, current),
-        "abc": _abc_direction_section(paths, current),
-        "axes": _axes_direction_section(paths, current),
-        # v1.97 clothing: own full layers; other participants outer
-        # layers only (inner layers data-invisible until declared
-        # visible to this viewer today).
-        "clothing": _clothing_section(paths, current, viewer=str(character_id)),
+    # Pack extraction: sections are extracted per recipient, never
+    # dumped whole. The protagonist's pack carries no director
+    # material (no tendency_options / progression / abc / axes /
+    # gate trace); an actor's pack carries only his own progression
+    # row, his direction-column abc slice, and his s/z rung slice
+    # (no axes section at all without a ceiling). Key order is
+    # cache order: static identity first, slow-changing blocks
+    # next, per-grain variables last.
+    is_protagonist = str(character_id) == (
+        _protagonist_id(current) or config_mod.protagonist_id(paths.root)
+    )
+    parts = {}
+    parts["preamble_ref"] = "rules/preamble.txt"
+    parts["preamble_sha256"] = preamble_sha
+    parts["profile"] = copy.deepcopy(profile)
+    parts["relations"] = copy.deepcopy(character.get("relations"))
+    parts["psych_state"] = character.get("psych_state")
+    parts["seats"] = seats
+    parts["compartment"] = {
+        # Blind freeze (v1.95): same-grain (or later) ledger
+        # entries never enter a derivation package, even if a
+        # stock relay left them there.
+        "ledger": [
+            copy.deepcopy(item)
+            for item in (compartment.get("ledger") or [])
+            if not (isinstance(item, dict)
+                    and isinstance(item.get("grain"), int)
+                    and item["grain"] >= grain_no)
+        ],
+        "drives": copy.deepcopy(compartment.get("drives") or []),
+        "frozen_beats": copy.deepcopy(compartment.get("frozen_beats") or []),
     }
+    # v1.97 clothing: own full layers; other participants outer
+    # layers only (inner layers data-invisible until declared
+    # visible to this viewer today).
+    parts["clothing"] = _clothing_section(
+        paths, current, viewer=str(character_id))
+    parts["character_id"] = str(character_id)
+    parts["grain"] = grain_no
+    package = parts
     # v1.98: the objective absence fact enters the protagonist's cabin only —
     # who is not there, plus at most the stand-in's role. No other
     # cabin receives it, and it carries no reason or pricing.
@@ -3757,7 +4020,7 @@ def run_assemble(datadir, character_id, grain_no, supersede=False):
                     _a, _col["b_ceiling"], _col.get("c_target") or 0,
                     abc_mod.top_c(_table, _a, _col["b_ceiling"]) if _table else None))
         _tension = max(_tensions) if _tensions else 20
-        if str(character_id) == (_protagonist_id(current) or config_mod.protagonist_id(paths.root)):
+        if is_protagonist:
             package["body_bands"] = body_bands(_protagonist_current, _units)
             package["observation_density"] = {
                 "band": tension_band(_tension),
@@ -3769,10 +4032,8 @@ def run_assemble(datadir, character_id, grain_no, supersede=False):
                 "track_response": "adapted" if _track_developed(_units) else "strong_response",
             }
     _notice = (current.get("basis") or {}).get("absence_notice")
-    if _notice and str(character_id) == (_protagonist_id(current) or config_mod.protagonist_id(paths.root)):
+    if _notice and is_protagonist:
         package["absence_notice"] = _notice
-    if str(character_id) in (config_mod.load_config(paths.root).get("stage_gated_actors") or {}):
-        package["progression"]["stage"] = _stage_for(paths, str(character_id), _protagonist_id(current))
     beh_doc = load_document(paths)
     if beh_doc is not None:
         package["visible_behaviors"] = visible_behaviors(beh_doc, str(character_id))
@@ -3782,16 +4043,52 @@ def run_assemble(datadir, character_id, grain_no, supersede=False):
     # v2.0 dialogue memory: the protagonist conversation with the user is the protagonist
     # experience. Recent rounds enter the protagonist package only, time-stamped,
     # and only into grains starting after the dialogue's game time.
-    if str(character_id) == (_protagonist_id(current) or config_mod.protagonist_id(paths.root)):
+    if is_protagonist:
         _dialogue = cabin_mod.dialogue_memory_for_grain(
             paths, current, grain_no)
         if _dialogue:
             package["dialogue_memory"] = _dialogue
-        # 2026-12-18 self-knowledge: basic facts the protagonist necessarily
+        # Self-knowledge: basic facts the protagonist necessarily
         # knows (own identity/workplace, household and relation positioning),
         # extracted from the protagonist archive -- memory base, not parameters.
         package["self_knowledge"] = self_knowledge_mod.build_self_knowledge(
             datadir, protagonist=str(character_id))
+    else:
+        package["tendency_options"] = copy.deepcopy(
+            current.get("tendency_options") or [])
+        package["progression"] = _progression_actor_slice(
+            _progression_section_for(paths, current), character_id)
+        if str(character_id) in (config_mod.load_config(paths.root).get("stage_gated_actors") or {}):
+            # The gated actor's stage is program-computed from the
+            # standing obedience pair value and pushed into his
+            # package; adjudication reads the stage, nobody has to
+            # remember the thresholds.
+            package["progression"]["stage"] = _stage_for(
+                paths, str(character_id), _protagonist_id(current))
+        package["abc"] = _abc_actor_section(paths, current, character_id)
+        _axes = _axes_section(paths, current, actor=character_id)
+        if _axes is not None:
+            package["axes"] = _axes
+    _ORDER = (
+        "preamble_ref", "preamble_sha256", "profile", "relations",
+        "self_knowledge", "psych_state", "seats", "compartment",
+        "clothing", "character_id", "grain", "body_bands",
+        "observation_density", "perceived_labels", "absence_notice",
+        "visible_behaviors", "perceived_phenomena", "dialogue_memory",
+        "tendency_options", "progression", "abc", "axes",
+    )
+    package = {key: parts[key] for key in _ORDER if key in parts}
+    package.update(
+        {key: value for key, value in parts.items() if key not in package})
+    # Pushed_response gate trace: the mandatory refs this actor's
+    # first-grain intent must answer, determined here from the
+    # seats actually pushed. Stored validation-side
+    # (work/<seg>/package_refs/), never in the derivation pack.
+    pushed_refs = {
+        "character_id": str(character_id),
+        "grain": grain_no,
+        "pushed_mandatory_refs": mandatory_response_refs(seats),
+    }
 
     dest_rel = relpath("work", seg_id, "packages", "%s__g%s.json" % (character_id, grain_no))
     dest = paths.package(seg_id, character_id, grain_no)
@@ -3803,6 +4100,11 @@ def run_assemble(datadir, character_id, grain_no, supersede=False):
         superseded_rel = _next_superseded_rel(dest, paths)
         tx.write_bytes(superseded_rel, old)
     tx.write_json(dest_rel, package)
+    tx.write_json(
+        relpath("work", seg_id, "package_refs",
+                "%s__g%s.json" % (character_id, grain_no)),
+        pushed_refs,
+    )
     hashes = tx.commit()
     return {
         "package": dest_rel,
@@ -3955,12 +4257,23 @@ def run_freeze(datadir, character_id, grain_no, intent_path):
     # citation hope. Later grains are not re-charged.
     first_grain = min(segment_grain_indexes(current) or [grain_no])
     if grain_no == first_grain:
-        package_path = paths.package(seg_id, str(character_id), grain_no)
         mandatory = None
-        if package_path.is_file():
-            package_doc = read_json(package_path)
-            if isinstance(package_doc.get("pushed_mandatory_refs"), list):
-                mandatory = [str(r) for r in package_doc["pushed_mandatory_refs"]]
+        # The gate trace lives validation-side (package_refs/), not
+        # in the derivation pack; stock packages still carry it
+        # inline and stay readable.
+        ref_path = paths.package_ref(seg_id, str(character_id), grain_no)
+        if ref_path.is_file():
+            ref_doc = read_json(ref_path)
+            if isinstance(ref_doc.get("pushed_mandatory_refs"), list):
+                mandatory = [str(r) for r in ref_doc["pushed_mandatory_refs"]]
+        if mandatory is None:
+            package_path = paths.package(seg_id, str(character_id), grain_no)
+            if package_path.is_file():
+                package_doc = read_json(package_path)
+                if isinstance(package_doc.get("pushed_mandatory_refs"), list):
+                    mandatory = [
+                        str(r) for r in package_doc["pushed_mandatory_refs"]
+                    ]
         if mandatory is None:
             root_cockpit = None
             if paths.protagonist_compartment(str(character_id)).is_file():
@@ -6639,9 +6952,12 @@ def _pushed_record_uncited_findings(paths, only_segments=None):
     seam rule that generation waits for a clean verify. The
     remaining pushed record types (open commitments, pinned
     records) stay in scope, but only for segments whose packages
-    carry the v1.84 marker (pushed_mandatory_refs): a package
-    without it was assembled before the narrowing and is not
-    retroactively audited.
+    carry the v1.84 marker: stock packages carry
+    pushed_mandatory_refs inline, packages assembled after pack
+    extraction carry the trace validation-side in package_refs/
+    (the pack itself is marker-free); a package with neither was
+    assembled before the narrowing and is not retroactively
+    audited.
     """
     findings = []
     if not paths.work.is_dir():
@@ -6661,7 +6977,11 @@ def _pushed_record_uncited_findings(paths, only_segments=None):
             except EngineError:
                 continue
             if not isinstance(package.get("pushed_mandatory_refs"), list):
-                continue
+                ref_path = (
+                    seg_dir / "package_refs" / pkg_path.name
+                )
+                if not ref_path.is_file():
+                    continue
             seats = package.get("seats") or {}
             owner = package.get("character_id")
             for row in seats.get("open_commitments") or []:
@@ -7235,12 +7555,24 @@ def _plan_rewalk(paths, current, rescript, entry):
         compartment_creates[pid] = _seed_compartment(
             read_json(paths.character(pid))
         )
+    # Stimulus/compute products describe the cleared beats; leaving
+    # them behind would let close-time booking read shame/stimulus
+    # facts for a scene that no longer exists.
+    stimulus_deletes = []
+    work_dir = paths.work_dir(seg_id)
+    if work_dir.is_dir():
+        for name in sorted(p.name for p in work_dir.iterdir()):
+            if name == "compute.json" or (
+                name.startswith("stimulus") and name.endswith(".json")
+            ):
+                stimulus_deletes.append(relpath("work", seg_id, name))
     return {
         "kept_grains": kept,
         "cleared_grains": cleared,
         "archive": archive,
         "compartment_rewrites": compartment_rewrites,
         "package_deletes": package_deletes,
+        "stimulus_deletes": stimulus_deletes,
         "beats_kept": beats_kept,
         "compartment_creates": compartment_creates,
     }
@@ -7264,8 +7596,13 @@ def _apply_rewalk_plan(tx, paths, seg_id, plan):
         )
     for rel in plan["package_deletes"]:
         tx.delete(rel)
+    for rel in plan.get("stimulus_deletes") or []:
+        tx.delete(rel)
     if plan["beats_kept"] is not None:
-        tx.write_json(relpath("work", seg_id, "beats.json"), plan["beats_kept"])
+        if plan["beats_kept"]:
+            tx.write_json(relpath("work", seg_id, "beats.json"), plan["beats_kept"])
+        else:
+            tx.delete(relpath("work", seg_id, "beats.json"))
 
 
 def _apply_rewalk_span_invalidation(tx, paths, seg_id, current, pipe_record, new_grains):
@@ -7423,11 +7760,18 @@ def run_perturb_apply(
         # products only a regression can create deadlocks — apply
         # is the regression's only trigger, and walking forward
         # needs those very products.
+        # Pre-scripted stages (screened/directed/beaten) may also be
+        # rescripted when the rescript changes the roster or any step
+        # at/after the boundary: the regression below clears the
+        # affected grains and re-walks from screened, exactly as a
+        # scripted-stage roster change does. A rescript with no
+        # substantive change at these stages is refused after the
+        # rewalk plan is computed (see below) — there is no script
+        # to stamp a plain rescript onto.
         record = _load_pipeline_record(paths, current.get("segment_id"))
         if (
             exc.code != "pipeline_stage"
             or record is None
-            or not record.get("rewalk")
             or record.get("stage") not in ("screened", "directed", "beaten")
         ):
             raise
@@ -7450,6 +7794,14 @@ def run_perturb_apply(
     rewalk_plan = None
     if pipe_record is not None:
         rewalk_plan = _plan_rewalk(paths, current, rescript, entry)
+        if rewalk_plan is None and pipe_record.get("stage") != "scripted":
+            raise EngineError(
+                "pipeline_stage",
+                "perturb apply requires pipeline stage scripted; segment %s "
+                "is at stage %s and the rescript changes neither the "
+                "roster nor any step at/after the boundary"
+                % (seg_id, pipe_record.get("stage")),
+            )
         if rewalk_plan is not None:
             for field in (
                 "direction",
@@ -8578,6 +8930,12 @@ def _beat_record_findings(paths, current, day, only_segments=None):
             findings.append(_beat_finding(seg_id, paths, beats_path, err))
             continue
         segment = _load_segment_record(paths, seg_id, current)
+        if isinstance(segment, dict) and _effective_segment_class(
+            paths, segment
+        ) == "multi_daily":
+            # Daily segments carry no beat records; an emptied
+            # beats.json left by a rewalk regression is not a finding.
+            continue
         direction = segment.get("direction") if isinstance(segment, dict) else None
         participants = segment.get("participants") if isinstance(segment, dict) else None
         if not isinstance(direction, dict):
@@ -9036,6 +9394,10 @@ def _read_stimulus_doc(paths, current, characters):
     `invalid_fact`.
     """
     seg_id = str(current["segment_id"])
+    if _effective_segment_class(paths, current) == "multi_daily":
+        # Daily segments book no stimulus; a document left by a
+        # pre-rewalk escalated incarnation must not leak into booking.
+        return [], []
     stim_path = paths.work_stimulus(seg_id)
     if not stim_path.is_file():
         return [], []
@@ -9098,6 +9460,8 @@ def _read_shame_events(paths, current):
     exactly like its facts.
     """
     seg_id = str(current["segment_id"])
+    if _effective_segment_class(paths, current) == "multi_daily":
+        return []
     stim_path = paths.work_stimulus(seg_id)
     if not stim_path.is_file():
         return []
@@ -10417,8 +10781,11 @@ def _protagonist_id(current):
 def _direction_compartment_section(paths, current):
     """Protagonist cockpit snapshot for the direction pack.
 
-    `checksum` is null when the protagonist has no persistent record. The record
-    body is the same file `compartment touch` writes.
+    `checksum` is null when the protagonist has no persistent
+    record and is the cockpit_checksum of the full record. The
+    record body is an excerpt of the file `compartment touch`
+    writes, with narrative_digest omitted (record_excerpt /
+    omitted_fields).
     """
     character_id = _protagonist_id(current)
     record = None
@@ -10426,12 +10793,22 @@ def _direction_compartment_section(paths, current):
     if character_id:
         record = read_cockpit(paths, character_id)
         if record is not None:
+            # Checksum binds the FULL record (fingerprint semantics
+            # unchanged); the pack body carries an excerpt without
+            # narrative_digest (direction_inputs extract).
             checksum = cockpit_checksum(record)
+            record = {
+                key: copy.deepcopy(value)
+                for key, value in record.items()
+                if key != "narrative_digest"
+            }
     return {
         "character_id": character_id,
         "present": record is not None,
         "checksum": checksum,
         "record": record,
+        "record_excerpt": True,
+        "omitted_fields": ["narrative_digest"],
     }
 
 
@@ -10508,6 +10885,50 @@ def _precedent_index(paths):
             }
         )
     return rows
+
+
+def _slice_precedent_index(rows, current, limit=40):
+    """Slice the full precedent index for one segment's direction pack.
+
+    Keeps rows whose participants intersect the segment's
+    non-protagonist participants (protagonist is participants[0]) or
+    whose scene equals the segment activity, most recent `limit` by
+    date (ties / missing dates fall back to index order), returned in
+    chronological order. Also returns the summary over the FULL row
+    set. `_precedent_index` itself still produces every row.
+    """
+    participants = current.get("participants") if isinstance(current, dict) else None
+    others = set()
+    if isinstance(participants, list) and len(participants) > 1:
+        others = {str(pid) for pid in participants[1:]}
+    activity = current.get("activity") if isinstance(current, dict) else None
+    matched = []
+    for idx, row in enumerate(rows):
+        row_participants = row.get("participants")
+        row_ids = (
+            {str(pid) for pid in row_participants}
+            if isinstance(row_participants, list)
+            else set()
+        )
+        if (others and row_ids & others) or (
+            activity is not None and row.get("scene") == activity
+        ):
+            matched.append((idx, row))
+    matched.sort(
+        key=lambda pair: (pair[1].get("date") or "", pair[0]), reverse=True
+    )
+    sliced = [row for _idx, row in reversed(matched[:limit])]
+    by_adopted = {"open": 0, "normal": 0, "conservative": 0}
+    for row in rows:
+        adopted = row.get("adopted")
+        if adopted in by_adopted:
+            by_adopted[adopted] += 1
+    summary = {
+        "total_rows": len(rows),
+        "sliced_rows": len(sliced),
+        "by_adopted": by_adopted,
+    }
+    return sliced, summary
 
 
 def _enforce_mechanism_families_gate(direction, seg_class):

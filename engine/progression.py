@@ -532,7 +532,13 @@ def backfill_store(root):
                 (stimulus_facts if stimulus else settlement_facts).append(fact)
 
         shame_events = []
-        stim_doc = _read_json_file(root / "work" / seg_id / "stimulus.json")
+        # Mirror settlement booking (_read_stimulus_doc): a
+        # multi_daily segment books no stimulus, so a stimulus
+        # document left by a pre-rewalk escalated incarnation must
+        # not leak into the recomputation either.
+        stim_doc = None
+        if archived.get("segment_class") != "multi_daily":
+            stim_doc = _read_json_file(root / "work" / seg_id / "stimulus.json")
         if stim_doc is not None:
             add_facts(stim_doc.get("facts"), stimulus=True)
             if isinstance(stim_doc.get("shame_events"), list):

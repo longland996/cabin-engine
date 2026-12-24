@@ -61,6 +61,7 @@ from engine.abc import load_insiders, load_table, next_rung, proven_classes
 from engine import config as config_mod
 from engine.errors import EngineError
 from engine.precheck import STANDALONE_KINDS, run_check
+from engine.refusal import run_refusal_list, run_refusal_log
 from engine.store import append_audit
 from engine.templates import run_template
 
@@ -408,6 +409,27 @@ def build_parser():
         "show", help="extract self_knowledge from protagonist archive")
     p_selfk_show.add_argument("datadir")
 
+    p_ref = sub.add_parser(
+        "refusal", help="executor refusal/timeout/pass log")
+    ref_sub = p_ref.add_subparsers(dest="refusal_cmd")
+    p_ref_log = ref_sub.add_parser(
+        "log", help="append one refusal-log entry")
+    p_ref_log.add_argument("datadir")
+    p_ref_log.add_argument("--segment", required=True)
+    p_ref_log.add_argument("--step", required=True)
+    p_ref_log.add_argument("--channel", required=True)
+    p_ref_log.add_argument("--attempt", required=True, type=int)
+    p_ref_log.add_argument(
+        "--outcome", required=True,
+        choices=("refused", "passed", "timeout"))
+    p_ref_log.add_argument("--files-read", default=None)
+    p_ref_log.add_argument("--note", default=None)
+    p_ref_list = ref_sub.add_parser(
+        "list", help="list refusal-log entries with summary")
+    p_ref_list.add_argument("datadir")
+    p_ref_list.add_argument("--segment", default=None)
+    p_ref_list.add_argument("--since", default=None)
+
     p_tl = sub.add_parser("timeline", help="timeline advancing switch")
     tl_sub = p_tl.add_subparsers(dest="timeline_cmd")
     p_tls = tl_sub.add_parser("status", help="print the timeline advancing state")
@@ -434,6 +456,8 @@ def _command_name(args):
         return "compartment %s" % (args.compartment_cmd or "")
     if args.command == "behavior":
         return "behavior %s" % (args.behavior_cmd or "")
+    if args.command == "refusal":
+        return "refusal %s" % (args.refusal_cmd or "")
     if args.command == "timeline":
         return "timeline %s" % (args.timeline_cmd or "")
     if args.command == "clothing":
@@ -462,6 +486,7 @@ def _arguments_summary(args):
             "clothing_cmd",
             "cabin_cmd",
             "dialogue_cmd",
+            "refusal_cmd",
         ):
             continue
         if value is None or value is False:
@@ -700,6 +725,16 @@ def _dispatch(args):
                 args.datadir)}, {}, None)
         raise EngineError("usage", "self-knowledge requires show")
         raise EngineError("usage", "dialogue requires record or list")
+    if cmd == "refusal":
+        if args.refusal_cmd == "log":
+            return run_refusal_log(
+                args.datadir, args.segment, args.step, args.channel,
+                args.attempt, args.outcome,
+                files_read=args.files_read, note=args.note)
+        if args.refusal_cmd == "list":
+            return run_refusal_list(
+                args.datadir, segment=args.segment, since=args.since)
+        raise EngineError("usage", "refusal requires log or list")
     if cmd == "timeline":
         if args.timeline_cmd == "status":
             return run_timeline_status(args.datadir)

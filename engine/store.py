@@ -286,6 +286,20 @@ class Paths:
         _check_id(character_id, "character")
         return self.packages(segment_id) / ("%s__g%s.json" % (character_id, grain_no))
 
+    def package_ref(self, segment_id, character_id, grain_no):
+        """Validation-side pushed-refs trace for one package.
+
+        Kept outside packages/ so the derivation pack itself
+        carries no gate trace (pack extraction); the freeze gate
+        reads it from here.
+        """
+        _check_id(character_id, "character")
+        return (
+            self.work_dir(segment_id)
+            / "package_refs"
+            / ("%s__g%s.json" % (character_id, grain_no))
+        )
+
     def direction_inputs(self, segment_id):
         return self.work_dir(segment_id) / "direction_inputs.json"
 

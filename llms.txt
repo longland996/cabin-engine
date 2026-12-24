@@ -58,6 +58,8 @@ packs. The included demo pack is entirely synthetic and non-explicit.
   engine internals and the adjudication pipeline.
 - [Releases](https://github.com/longland996/cabin-engine/releases):
   downloadable packages.
+- [Changelog](https://github.com/longland996/cabin-engine/blob/main/CHANGELOG.md):
+  release notes. Current version: 0.2.0 (2026-12-24).
 
 ## Quickstart
 

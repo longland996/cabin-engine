@@ -212,6 +212,11 @@ conversation; Cabin is for when you want a life that keeps its own books.
 
 ---
 
+## Changelog
+
+Current version: **0.2.0** (2026-12-24). See [CHANGELOG.md](CHANGELOG.md)
+for release notes.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Copyright © 2026 longland996.
